@@ -1,0 +1,171 @@
+{
+  "id": "LeadFlowDemo0001",
+  "name": "01 · Lead Intake",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "935567fb-1a47-80bc-25ec-4969ffcac98a",
+      "name": "Receive Forma event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leadflow/v1",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "4736bc31-3525-a831-796b-50cd96372e41"
+    },
+    {
+      "id": "e466a593-f49e-5d9a-2929-d9cca8aeb972",
+      "name": "Validate and commit",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        320,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.intake($1::jsonb,$2::text,$3::int) AS receipt",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.body??{}), $json.headers[\"x-webhook-secret\"] || '', Math.max(Number($json.headers[\"content-length\"]||0),encodeURIComponent(JSON.stringify($json.body??{})).replace(/%[0-9A-F]{2}/g,\"x\").length)] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "569df2f5-5fc1-e08f-fe17-acc12b268f48",
+      "name": "Return durable receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        680,
+        280
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.receipt }}",
+        "options": {
+          "responseCode": "={{ $json.receipt.code }}"
+        }
+      }
+    },
+    {
+      "id": "9b585a77-2be0-a414-e13b-cec6a558a94e",
+      "name": "Storage unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        680,
+        630
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"unavailable\"}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    },
+    {
+      "id": "ea3a8f38-a220-b104-46ed-13e6661e673d",
+      "name": "01 / Trusted intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        80
+      ],
+      "parameters": {
+        "content": "## 01 / Trusted intake\nVerify secret, size and fields. Commit one event and a pending lead together.",
+        "color": 5,
+        "width": 635,
+        "height": 390
+      }
+    },
+    {
+      "id": "ee49a8ab-ef36-d029-efdb-f66269054665",
+      "name": "02 / Confirmation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        590,
+        80
+      ],
+      "parameters": {
+        "content": "## 02 / Confirmation\n202 new · 200 replay · 409 conflict",
+        "color": 4,
+        "width": 410,
+        "height": 390
+      }
+    },
+    {
+      "id": "12e09ef2-8790-dc28-a94d-5e8299233532",
+      "name": "Retry safely",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        590,
+        500
+      ],
+      "parameters": {
+        "content": "## Retry safely\nNever acknowledge a failed commit.",
+        "color": 3,
+        "width": 410,
+        "height": 310
+      }
+    }
+  ],
+  "connections": {
+    "Receive Forma event": {
+      "main": [
+        [
+          {
+            "node": "Validate and commit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and commit": {
+      "main": [
+        [
+          {
+            "node": "Return durable receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Storage unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

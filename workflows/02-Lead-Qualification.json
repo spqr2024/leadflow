@@ -1,0 +1,195 @@
+{
+  "id": "LeadFlowDemo0002",
+  "name": "02 · Lead Qualification",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "15c9a0a0-bafc-1314-13c1-1fe24d7f304f",
+      "name": "Clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "97dcd50c-69d6-cb74-20a5-af170b8fde4b",
+      "name": "Read pending briefs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        270,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id,payload->>'service' AS service,(payload->>'estimate_min_usd')::int AS budget,payload->>'timeline' AS timeline,length(coalesce(payload->>'comment','')) AS chars FROM lf.events JOIN lf.leads USING(id) WHERE state='pending' ORDER BY id LIMIT 50",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "62527576-f96d-e505-a9e8-62557c7a0c0a",
+      "name": "Explain each point",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        570,
+        280
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3456bc1-f4d2-70f4-a979-33758645fdc2",
+              "name": "lead",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "0af96a8e-d622-a394-e8b2-a239284ee46e",
+              "name": "budget",
+              "value": "={{ $json.budget>=3000?40:$json.budget>=1000?20:0 }}",
+              "type": "number"
+            },
+            {
+              "id": "b68aadd9-eb8f-334a-cbd4-a42c9a016962",
+              "name": "urgency",
+              "value": "={{ $json.timeline===\"within_30_days\"?30:0 }}",
+              "type": "number"
+            },
+            {
+              "id": "9df6b026-a8c6-c26e-3c3a-cd2370a16e93",
+              "name": "service",
+              "value": "={{ [\"architecture\",\"interior\",\"consultation\"].includes($json.service)?20:0 }}",
+              "type": "number"
+            },
+            {
+              "id": "ea7792a2-6f40-5e2a-e9c6-f49ca93bbe60",
+              "name": "context",
+              "value": "={{ $json.chars>=50?10:0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bfd3a3dc-e589-2b78-48b9-249e91cc40d0",
+      "name": "Assign and queue channels",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.qualify($1::bigint,$2::jsonb) AS lead",
+        "options": {
+          "queryReplacement": "={{ [$json.lead,JSON.stringify({budget:$json.budget,urgency:$json.urgency,service:$json.service,context:$json.context})] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "70c626c2-e635-ecd5-484e-ef21da64b2cc",
+      "name": "01 / Backlog",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        80
+      ],
+      "parameters": {
+        "content": "## 01 / Backlog\nOnly scoring inputs leave PostgreSQL.",
+        "color": 5,
+        "width": 570,
+        "height": 390
+      }
+    },
+    {
+      "id": "2e7a9a67-1630-211d-6c7f-8f069e08b745",
+      "name": "02 / Transparent scoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        80
+      ],
+      "parameters": {
+        "content": "## 02 / Transparent scoring\nBudget + timing + service + context. A ≥ 70 · B ≥ 40 · C below 40. Assign once under lock.",
+        "color": 4,
+        "width": 670,
+        "height": 390
+      }
+    }
+  ],
+  "connections": {
+    "Clock": {
+      "main": [
+        [
+          {
+            "node": "Read pending briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pending briefs": {
+      "main": [
+        [
+          {
+            "node": "Explain each point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explain each point": {
+      "main": [
+        [
+          {
+            "node": "Assign and queue channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

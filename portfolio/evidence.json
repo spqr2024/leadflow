@@ -1,0 +1,106 @@
+{
+  "proof": {
+    "sqlite": "sent",
+    "attempts": 2,
+    "id": "40",
+    "score": 90,
+    "priority": "A",
+    "channels": 3
+  },
+  "batch": {
+    "validation": "401, 422, 413, mismatched ID",
+    "score": {
+      "priority": "A",
+      "score": 90,
+      "duplicates": 5,
+      "contact": "2",
+      "reasons": {
+        "budget": 40,
+        "context": 0,
+        "service": 20,
+        "urgency": 30
+      }
+    },
+    "batch": [
+      {
+        "channel": "crm",
+        "n": "20"
+      },
+      {
+        "channel": "telegram",
+        "n": "20"
+      },
+      {
+        "channel": "sheets",
+        "n": "20"
+      }
+    ],
+    "contact": "one contact and two deals",
+    "boundaries": "20, 1000, consultation C, Ukrainian, duplicate and conflict",
+    "lostReceipt": "manual, one Telegram attempt",
+    "crmRecovery": "503 twice; 3/1/1 attempts, accelerated clock",
+    "followup": "one reminder, contacted excluded, one Kyiv report"
+  },
+  "lead": {
+    "id": "40",
+    "score": 90,
+    "priority": "A",
+    "manager": "Interior manager",
+    "reasons": {
+      "budget": 40,
+      "context": 0,
+      "service": 20,
+      "urgency": 30
+    },
+    "summary": "interior · within_30_days · $3000 · A"
+  },
+  "output": [
+    {
+      "channel": "crm",
+      "state": "sent",
+      "attempts": 1
+    },
+    {
+      "channel": "sheets",
+      "state": "sent",
+      "attempts": 1
+    },
+    {
+      "channel": "telegram",
+      "state": "sent",
+      "attempts": 1
+    }
+  ],
+  "retries": [
+    {
+      "action": "retry",
+      "channel": "crm",
+      "code": "503",
+      "attempt": "1"
+    },
+    {
+      "action": "sent",
+      "channel": "sheets",
+      "code": "200",
+      "attempt": "1"
+    },
+    {
+      "action": "sent",
+      "channel": "telegram",
+      "code": "200",
+      "attempt": "1"
+    },
+    {
+      "action": "retry",
+      "channel": "crm",
+      "code": "503",
+      "attempt": "2"
+    },
+    {
+      "action": "sent",
+      "channel": "crm",
+      "code": "200",
+      "attempt": "3"
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>LeadFlow · Workflow study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0e201e;
+      color: #eff5ed;
+      margin: 0;
+      font:
+        17px/1.45 Arial,
+        sans-serif;
+      --mint: #b8f698;
+      --dim: #a8bfb8;
+    }
+    main {
+      max-width: 1660px;
+      margin: auto;
+      padding: 5vh 6vw;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    header,
+    footer,
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    header,
+    footer,
+    small {
+      color: var(--dim);
+      font: 600 13px/1.6 monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+    header {
+      padding-bottom: 24px;
+      border-bottom: 1px solid #ffffff38;
+    }
+    em {
+      color: var(--mint);
+      font-style: normal;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5vw;
+      align-items: center;
+      padding: 26px 0;
+    }
+    h1,
+    h2 {
+      font: normal clamp(62px, 9vw, 154px)/0.95 Georgia;
+      letter-spacing: -0.065em;
+      margin: 24px 0;
+    }
+    h2 {
+      font-size: clamp(46px, 6vw, 100px);
+    }
+    p {
+      font-size: clamp(18px, 1.8vw, 32px);
+      max-width: 33ch;
+      color: #d4e3df;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 1px solid #ffffff52;
+      border-radius: 30px;
+      padding: 13px 23px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      background: var(--mint);
+      color: #0e201e;
+    }
+    article {
+      padding: 2.4vw;
+      border-radius: 20px;
+      background: #1c3430;
+      border: 1px solid #ffffff24;
+    }
+    .line {
+      padding: 17px 0;
+      border-bottom: 1px solid #ffffff21;
+      font-size: clamp(16px, 1.55vw, 26px);
+    }
+    .line:last-child {
+      border: none;
+    }
+    .line b {
+      font-weight: 500;
+      color: var(--mint);
+      text-align: right;
+    }
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 3vh 0;
+    }
+    .flow b {
+      border-radius: 16px;
+      padding: 16px 22px;
+      background: #304a45;
+    }
+    .flow b:nth-child(3) {
+      background: var(--mint);
+      color: #152b26;
+    }
+    img {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+    }
+    figure {
+      margin: 0;
+      max-width: min(95vw, 116vh);
+      padding: 20px 0;
+      align-self: center;
+    }
+    figcaption {
+      margin-bottom: 12px;
+    }
+    footer {
+      flex-wrap: wrap;
+    }
+    nav {
+      display: flex;
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      article {
+        padding: 20px;
+      }
+      header {
+        font-size: 11px;
+      }
+      p {
+        max-width: 40ch;
+      }
+      .flow {
+        gap: 8px;
+      }
+      .flow b {
+        padding: 10px;
+      }
+      footer {
+        margin-top: 16px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span><em>◈　LeadFlow</em>　 /　Automation study</span
+      ><span>Forma Studio　·　1.0</span>
+    </header>
+    <div id="slide"></div>
+    <footer>
+      <span id="count"></span
+      ><span>Local demonstration · Simulated providers</span>
+      <nav>
+        <button onclick="go(-1)" aria-label="Previous">←</button
+        ><button onclick="go(1)" aria-label="Next">→</button>
+      </nav>
+    </footer>
+  </main>
+  <script>
+    const data = {
+        proof: {
+          sqlite: "sent",
+          attempts: 2,
+          id: "40",
+          score: 90,
+          priority: "A",
+          channels: 3,
+        },
+        batch: {
+          validation: "401, 422, 413, mismatched ID",
+          score: {
+            priority: "A",
+            score: 90,
+            duplicates: 5,
+            contact: "2",
+            reasons: {
+              budget: 40,
+              context: 0,
+              service: 20,
+              urgency: 30,
+            },
+          },
+          batch: [
+            {
+              channel: "crm",
+              n: "20",
+            },
+            {
+              channel: "telegram",
+              n: "20",
+            },
+            {
+              channel: "sheets",
+              n: "20",
+            },
+          ],
+          contact: "one contact and two deals",
+          boundaries:
+            "20, 1000, consultation C, Ukrainian, duplicate and conflict",
+          lostReceipt: "manual, one Telegram attempt",
+          crmRecovery: "503 twice; 3/1/1 attempts, accelerated clock",
+          followup: "one reminder, contacted excluded, one Kyiv report",
+        },
+        lead: {
+          id: "40",
+          score: 90,
+          priority: "A",
+          manager: "Interior manager",
+          reasons: {
+            budget: 40,
+            context: 0,
+            service: 20,
+            urgency: 30,
+          },
+          summary: "interior · within_30_days · $3000 · A",
+        },
+        output: [
+          {
+            channel: "crm",
+            state: "sent",
+            attempts: 1,
+          },
+          {
+            channel: "sheets",
+            state: "sent",
+            attempts: 1,
+          },
+          {
+            channel: "telegram",
+            state: "sent",
+            attempts: 1,
+          },
+        ],
+        retries: [
+          {
+            action: "retry",
+            channel: "crm",
+            code: "503",
+            attempt: "1",
+          },
+          {
+            action: "sent",
+            channel: "sheets",
+            code: "200",
+            attempt: "1",
+          },
+          {
+            action: "sent",
+            channel: "telegram",
+            code: "200",
+            attempt: "1",
+          },
+          {
+            action: "retry",
+            channel: "crm",
+            code: "503",
+            attempt: "2",
+          },
+          {
+            action: "sent",
+            channel: "crm",
+            code: "200",
+            attempt: "3",
+          },
+        ],
+      },
+      root = document.getElementById("slide");
+    const line = (a, b) =>
+      '<div class="line"><span>' + a + "</span><b>" + b + "</b></div>";
+    const section = (n, title, copy, r) =>
+      "<section><div><small><em>" +
+      n +
+      "</em></small><h2>" +
+      title +
+      "</h2><p>" +
+      copy +
+      "</p></div><article>" +
+      r +
+      "</article></section>";
+    const slides = [
+      () =>
+        '<section><div><small>n8n　 /　 PostgreSQL　 /　 Next.js</small><h1>LeadFlow<em>.</em></h1><p>From an architectural brief to a qualified deal, even when a service goes offline.</p></div><article><small>01　 /　 Event route</small><div class="flow"><b>Forma</b>→<b>n8n</b>→<b>Postgres</b></div>' +
+        line("New enquiries", "20") +
+        line("Repeat events", "5") +
+        line("Deliveries per channel", "20") +
+        "</article></section>",
+      () =>
+        section(
+          "02 / Qualification",
+          "Why 90?",
+          "An 80 m² interior with the extended package starts at $3,000. The manager can see exactly how the priority was assigned.",
+          Object.entries(data.lead.reasons)
+            .map(([k, v]) => line(k, "+" + v))
+            .join("") +
+            line("Priority " + data.lead.priority, data.lead.score + " / 100"),
+        ),
+      () =>
+        section(
+          "03 / Confirmed handoff",
+          "One brief.<br>Three routes.",
+          "PostgreSQL event " +
+            data.lead.id +
+            " · " +
+            data.lead.manager +
+            ". Each destination has a separate receipt and retry budget.",
+          data.output
+            .map((r) =>
+              line(r.channel, r.state + " · " + r.attempts + " attempt"),
+            )
+            .join(""),
+        ),
+      () =>
+        section(
+          "04 / Recovery test",
+          "Retry only<br>what failed.",
+          "A separate test returned two CRM errors. The clock was accelerated. Neither the spreadsheet nor the manager received a second delivery.",
+          data.retries
+            .map((r) =>
+              line(r.channel + " / " + r.attempt, r.code + " · " + r.action),
+            )
+            .join(""),
+        ),
+      () =>
+        section(
+          "05 / Restart test",
+          "Saved first.",
+          "With n8n offline, Forma kept the original event. Both servers were restarted during the test.",
+          line("SQLite delivery", data.proof.sqlite) +
+            line("Attempts", data.proof.attempts) +
+            line("Priority", data.proof.priority) +
+            line("Confirmed channels", data.proof.channels),
+        ),
+      ...["Intake", "Qualification", "Delivery", "Follow-up", "Recovery"].map(
+        (name, i) => () =>
+          "<figure><figcaption>" +
+          name +
+          ' · n8n editor</figcaption><img src="workflow-' +
+          (i + 1) +
+          '.jpg" alt="' +
+          name +
+          ' workflow"></figure>',
+      ),
+    ];
+    let position = 0;
+    function go(d) {
+      position = (position + d + slides.length) % slides.length;
+      root.innerHTML = slides[position]();
+      document.getElementById("count").textContent =
+        String(position + 1).padStart(2, "0") + " / " + slides.length;
+    }
+    document.onkeydown = (e) => {
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    go(0);
+  </script>
+</html>

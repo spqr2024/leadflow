@@ -1,0 +1,17 @@
+{
+  "slug": "leadflow",
+  "title": "LeadFlow",
+  "description": "From a design brief to a qualified deal, with separate channel retries.",
+  "cover": "cover.jpg",
+  "video": "demo.webm",
+  "presentation": "index.html",
+  "caseStudy": "CASE.md",
+  "architecture": "architecture.svg",
+  "stack": [
+    "n8n",
+    "PostgreSQL",
+    "Node.js",
+    "Playwright"
+  ],
+  "mode": "Local demonstration with synthetic data"
+}

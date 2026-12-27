@@ -1,0 +1,22 @@
+{
+  "name": "leadflow",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "version": "1.0.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "database": "node tools/local.mjs",
+    "bootstrap": "node tools/bootstrap.mjs",
+    "adapter": "node tools/adapter.mjs",
+    "start": "node tools/n8n.mjs start",
+    "test": "node tests/ai.mjs && node tests/live.mjs && node tests/policies.mjs && node tests/suite.mjs",
+    "stack": "node tests/stack.mjs"
+  }
+}

@@ -1,0 +1,83 @@
+name: leadflow
+x-db: &db
+  POSTGRES_USER: leadflow
+  POSTGRES_DB: leadflow
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run node tools/secrets.mjs}
+  PGHOST: db
+  PGPORT: 5432
+  N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?missing encryption key}
+  WEBHOOK_SECRET: ${WEBHOOK_SECRET:?missing secret}
+x-n8n: &engine
+  image: docker.n8n.io/n8nio/n8n:2.50.20
+  environment:
+    DB_TYPE: postgresdb
+    DB_POSTGRESDB_HOST: db
+    DB_POSTGRESDB_DATABASE: leadflow
+    DB_POSTGRESDB_USER: leadflow
+    DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+    DB_POSTGRESDB_SCHEMA: engine
+    GENERIC_TIMEZONE: Europe/Kyiv
+    N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+    N8N_DIAGNOSTICS_ENABLED: 'false'
+    N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+    EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+    EXECUTIONS_DATA_SAVE_ON_ERROR: none
+    EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false'
+  volumes:
+    - n8n_home:/home/node/.n8n
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: leadflow
+      POSTGRES_DB: leadflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U leadflow]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:55439:5432"]
+  prepare:
+    build: .
+    environment:
+      <<: *db
+      ADAPTER_URL: http://adapter:8787
+    command: ["sh","-ec","node tools/setup.mjs && node tools/generate.mjs && cp workflows/*.json .local/ && chown 1000:1000 .local/credentials.json"]
+    volumes: ["exchange:/app/.local"]
+    depends_on:
+      db: {condition: service_healthy}
+  import:
+    <<: *engine
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        n8n import:credentials --input=/exchange/credentials.json
+        for file in /exchange/0*.json; do n8n import:workflow --input="$$file"; done
+        for i in 1 2 3 4 5; do n8n publish:workflow --id="LeadFlowDemo000$$i"; done
+    volumes:
+      - n8n_home:/home/node/.n8n
+      - exchange:/exchange:ro
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+  adapter:
+    build: .
+    environment:
+      <<: *db
+      ADAPTER_BIND: 0.0.0.0
+    command: ["node","tools/adapter.mjs"]
+    ports: ["127.0.0.1:8787:8787"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+  n8n:
+    <<: *engine
+    ports: ["127.0.0.1:5678:5678"]
+    depends_on:
+      import: {condition: service_completed_successfully}
+      adapter: {condition: service_started}
+volumes:
+  n8n_home:
+  db_data:
+  exchange:

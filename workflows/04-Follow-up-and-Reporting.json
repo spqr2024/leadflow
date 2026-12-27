@@ -1,0 +1,134 @@
+{
+  "id": "LeadFlowDemo0004",
+  "name": "04 · Follow-up and Reporting",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "3cd1c750-e286-bc73-3774-af1f907d51bb",
+      "name": "Clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */15 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "57e00e41-5584-587a-fa59-73734009a737",
+      "name": "Queue overdue reminders",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        300,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.followup() AS new_reminders",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "87e601ea-d5af-0e7b-1186-6307b5c75707",
+      "name": "Read daily status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        630,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*) AS daily_reports FROM lf.reports WHERE day=(now() AT TIME ZONE 'Europe/Kyiv')::date",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "9ab3b34c-3387-27ac-04d8-3fb529c927ec",
+      "name": "01 / Open briefs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        80
+      ],
+      "parameters": {
+        "content": "## 01 / Open briefs\nEvery 15 minutes. A 1 h · B 4 h · C 24 h. Stop on contact.",
+        "color": 5,
+        "width": 600,
+        "height": 390
+      }
+    },
+    {
+      "id": "d945e227-1092-5a72-10d5-342c942737a4",
+      "name": "02 / Daily summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        80
+      ],
+      "parameters": {
+        "content": "## 02 / Daily summary\n18:00 Kyiv time. One internal report per day.",
+        "color": 4,
+        "width": 470,
+        "height": 390
+      }
+    }
+  ],
+  "connections": {
+    "Clock": {
+      "main": [
+        [
+          {
+            "node": "Queue overdue reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue overdue reminders": {
+      "main": [
+        [
+          {
+            "node": "Read daily status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

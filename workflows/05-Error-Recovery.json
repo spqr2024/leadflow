@@ -1,0 +1,134 @@
+{
+  "id": "LeadFlowDemo0005",
+  "name": "05 · Error Recovery",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "6f8a841f-6088-4ec0-fddb-a6e89ed7e439",
+      "name": "Clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1eb9ef02-935a-a5d8-9ff2-47bd20f9ac12",
+      "name": "Reclaim expired leases",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        300,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.recover() AS retry_count",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "4f77f524-bd02-6b72-cf09-e01347a8f2f1",
+      "name": "Count manual reviews",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        630,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT channel,count(*) FROM lf.deliveries WHERE state='manual' GROUP BY channel",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "2aaba051-231a-f2a4-dca7-080ed093661e",
+      "name": "01 / Delay and reclaim",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        80
+      ],
+      "parameters": {
+        "content": "## 01 / Delay and reclaim\nOnly failed jobs. Wait 1, 5 and 30 minutes or longer on rate limits.",
+        "color": 5,
+        "width": 600,
+        "height": 390
+      }
+    },
+    {
+      "id": "96b5b3a4-6530-f281-f64f-29548b992bda",
+      "name": "02 / Operator review",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        80
+      ],
+      "parameters": {
+        "content": "## 02 / Operator review\nReconcile uncertain Telegram sends before any replay.",
+        "color": 3,
+        "width": 475,
+        "height": 390
+      }
+    }
+  ],
+  "connections": {
+    "Clock": {
+      "main": [
+        [
+          {
+            "node": "Reclaim expired leases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reclaim expired leases": {
+      "main": [
+        [
+          {
+            "node": "Count manual reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

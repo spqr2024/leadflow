@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Forma lead v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "request_id",
+    "created_at",
+    "source",
+    "email",
+    "name",
+    "service",
+    "timeline",
+    "consent",
+    "locale",
+    "estimate_min_usd",
+    "estimate_max_usd"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "source": {
+      "const": "forma"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "maxLength": 254
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 100
+    },
+    "service": {
+      "enum": [
+        "interior",
+        "architecture",
+        "consultation"
+      ]
+    },
+    "area_m2": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 20,
+      "maximum": 1000
+    },
+    "package": {
+      "enum": [
+        "basic",
+        "extended",
+        null
+      ]
+    },
+    "timeline": {
+      "enum": [
+        "within_30_days",
+        "within_90_days",
+        "flexible"
+      ]
+    },
+    "consent": {
+      "const": true
+    },
+    "locale": {
+      "enum": [
+        "en",
+        "uk"
+      ]
+    },
+    "estimate_min_usd": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "estimate_max_usd": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "project_id": {
+      "enum": [
+        null,
+        "apt-48",
+        "apt-91",
+        "house-145",
+        "house-230",
+        "cafe-76",
+        "office-180"
+      ]
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000
+    }
+  },
+  "if": {
+    "properties": {
+      "service": {
+        "const": "consultation"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "area_m2": {
+        "type": "null"
+      },
+      "package": {
+        "type": "null"
+      }
+    }
+  },
+  "else": {
+    "required": [
+      "area_m2",
+      "package"
+    ],
+    "properties": {
+      "area_m2": {
+        "type": "integer"
+      },
+      "package": {
+        "type": "string"
+      }
+    }
+  }
+}

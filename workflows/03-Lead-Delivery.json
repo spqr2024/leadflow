@@ -1,0 +1,176 @@
+{
+  "id": "LeadFlowDemo0003",
+  "name": "03 · Lead Delivery",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "becc4828-9ef2-0189-1787-02be90646269",
+      "name": "Clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ecd5c7cf-504e-74dc-bb8b-767bc3432f87",
+      "name": "Claim ready deliveries",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        250,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id,lease,channel,payload,task FROM lf.claim(60)",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "646c1588-6acb-5721-8440-4be55eb49805",
+      "name": "Dispatch by channel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        570,
+        280
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"http://127.0.0.1:8787/\" + $json.channel }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {key:$json.task,payload:$json.payload} }}",
+        "options": {
+          "timeout": 6000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ab8f8834-e7bd-add0-53a3-068d17429276",
+      "name": "Record channel outcome",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        890,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "22c228ae-bcd1-0be7-0c7d-a3303b060bf3",
+      "name": "01 / Independent jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        80
+      ],
+      "parameters": {
+        "content": "## 01 / Independent jobs\nOne lease per channel. Skip rows already being delivered.",
+        "color": 5,
+        "width": 565,
+        "height": 390
+      }
+    },
+    {
+      "id": "cdd2f8be-a56f-99fa-41c6-2b9ca007960c",
+      "name": "02 / CRM · Sheets · Telegram",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        80
+      ],
+      "parameters": {
+        "content": "## 02 / CRM · Sheets · Telegram\nThe local adapter handles one channel per request. Store the receipt or schedule recovery. Never replay successful channels.",
+        "color": 6,
+        "width": 680,
+        "height": 390
+      }
+    }
+  ],
+  "connections": {
+    "Clock": {
+      "main": [
+        [
+          {
+            "node": "Claim ready deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim ready deliveries": {
+      "main": [
+        [
+          {
+            "node": "Dispatch by channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch by channel": {
+      "main": [
+        [
+          {
+            "node": "Record channel outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

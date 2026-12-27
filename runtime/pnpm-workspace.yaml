@@ -1,0 +1,6 @@
+nodeLinker: hoisted
+strictDepBuilds: false
+allowBuilds:
+  sqlite3: true
+  better-sqlite3: true
+  '@n8n_io/sqlite3': true
