@@ -1,18 +1,28 @@
 <div align="center">
 
-# LeadFlow
+# LeadFlow 1.1
+
+![Version 1.1](https://img.shields.io/badge/version-1.1.0-184439) ![n8n](https://img.shields.io/badge/n8n-2.50.20-e35a44) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-345e80) ![Synthetic data](https://img.shields.io/badge/data-synthetic-516733)
 
 **Lead routing and CRM automation with n8n**
 
-[75-second walkthrough](portfolio/demo.webm) · [Presentation](portfolio/index.html) · [Case study](portfolio/CASE.md) · [Evidence](portfolio/evidence.json) · [Install](INSTALLATION.md)
+[74-second walkthrough](portfolio/leadflow.mp4) · [Operator guide](docs/OPERATOR.md) · [Presentation](portfolio/index.html) · [Case study](portfolio/CASE.md) · [Evidence](portfolio/evidence.json) · [Acceptance report](FINAL_INTEGRATION_AUDIT.md) · [Install](INSTALLATION.md)
 
-![LeadFlow overview](portfolio/cover.jpg)
+![LeadFlow interactive dashboard](portfolio/preview.gif)
 
 </div>
 
 An architecture practice needs an answer to three questions. What did the visitor request? Who should respond? What happens if a service goes offline?
 
 LeadFlow accepts a priced brief, explains the priority and keeps a separate delivery record for each destination. The five workflows are editable in n8n. PostgreSQL coordinates concurrent workers. No paid account or AI model is required.
+
+## Try the dashboard
+
+Download the source, extract it and open **LeadFlow-Demo.html** or [dashboard/index.html](dashboard/index.html) in your browser. Click **Simulate outage**, submit a fictional enquiry and inspect the CRM attempts. Filter the pipeline, review a missing receipt and compare priorities. Reload to reset. No signup or API token is needed.
+
+For persistent mock operations, run `pnpm run dashboard` after [local setup](INSTALLATION.md). The private browser link connects to n8n and PostgreSQL. A public static copy uses synthetic data only.
+
+[Desktop view](portfolio/dashboard-1440.jpg) · [Mobile view](portfolio/dashboard-390.jpg) · [Original Forma handoff](portfolio/demo.webm) · [Portfolio packaging](docs/RELEASE.md)
 
 ## A brief worth $3,000
 
@@ -43,6 +53,10 @@ Forma / test generator → n8n webhook → PostgreSQL → Qualification
 
 Twenty new events and five repeats produced twenty primary receipts per simulator. Two CRM failures resulted in three CRM attempts and one request to each other channel. An uncertain Telegram response stopped for review. No live delivery or measured business outcome is claimed.
 
-![Recovery](portfolio/recovery.jpg)
+A [separate load run](portfolio/load.json) submitted 100 unique briefs in groups of five. Intake took 6.826 seconds. All 300 mock deliveries completed within 206.908 seconds from the first request, with one attempt each. These are local measurements.
 
-[Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Security](SECURITY.md) · [Limits](PROJECT_STATUS.md) · [Operator guide in Russian](docs/OPERATOR_GUIDE_RU.md)
+![Three delivery branches](portfolio/workflow-3.jpg)
+
+[Contributing](CONTRIBUTING.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY.md) · [Changes](CHANGELOG.md)
+
+[Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Security](SECURITY.md) · [Limits](PROJECT_STATUS.md) · [Operator guide](docs/OPERATOR.md)

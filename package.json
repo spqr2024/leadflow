@@ -9,14 +9,17 @@
   "devDependencies": {
     "playwright": "1.66.1"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "database": "node tools/local.mjs",
     "bootstrap": "node tools/bootstrap.mjs",
     "adapter": "node tools/adapter.mjs",
     "start": "node tools/n8n.mjs start",
-    "test": "node tests/ai.mjs && node tests/live.mjs && node tests/policies.mjs && node tests/suite.mjs",
-    "stack": "node tests/stack.mjs"
+    "test": "node tests/ai.mjs && node tests/live.mjs && node tests/leases.mjs && node tests/policies.mjs && node tests/suite.mjs",
+    "stack": "node tests/stack.mjs",
+    "dashboard": "node tools/dashboard.mjs --start",
+    "test:ui": "node tests/dashboard.mjs",
+    "test:load": "node tests/load.mjs"
   }
 }

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>LeadFlow • Operations</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#overview" aria-label="LeadFlow home"
+        ><svg
+          viewBox="0 0 42 40"
+          width="34"
+          height="34"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="7"
+          stroke-linecap="round"
+        >
+          <path d="M5 7h25M5 19h10M27 19l10-11M5 31h8l12-12" /></svg
+        >LeadFlow</a
+      >
+      <div class="workspace">FS</div>
+      <div class="org">Forma Studio<small>Design practice</small></div>
+      <nav></nav>
+      <footer><b>LeadFlow 1.1</b><small>Automation workspace</small></footer>
+    </aside>
+    <main>
+      <header>
+        <strong id="crumb">Overview</strong>
+        <div class="grow"></div>
+        <span id="sync"></span
+        ><button id="mode" title="Change data source"></button
+        ><button id="refresh" aria-label="Refresh data"></button
+        ><span class="avatar">AD</span>
+      </header>
+      <div id="content">
+        <div class="title">
+          <div>
+            <div class="eyebrow" id="label">Sales operations</div>
+            <h1 id="title">Lead overview</h1>
+          </div>
+          <div class="buttons">
+            <button id="fail">Simulate outage</button
+            ><button class="primary" id="new">New lead</button>
+          </div>
+        </div>
+        <section id="kpis"></section>
+        <div class="columns">
+          <section id="panel">
+            <div class="panelHead">
+              <h2 id="listTitle">Recent leads</h2>
+              <button id="export">Export</button>
+            </div>
+            <div id="filters">
+              <label id="searchBox"
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Search leads"
+                  aria-label="Search leads" /></label
+              ><select id="priority" aria-label="Priority">
+                <option value="">All priorities</option>
+                <option value="A">Priority A</option>
+                <option value="B">Priority B</option>
+                <option value="C">Priority C</option></select
+              ><select id="status" aria-label="Status">
+                <option value="">All statuses</option>
+                <option>Delivered</option>
+                <option>In progress</option>
+                <option>Retry</option>
+                <option>Review</option>
+              </select>
+            </div>
+            <div id="table"></div>
+            <div id="pages"></div>
+          </section>
+          <div id="side"></div>
+        </div>
+        <p id="disclosure"></p>
+      </div>
+    </main>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="ui.js"></script>
+  </body>
+</html>

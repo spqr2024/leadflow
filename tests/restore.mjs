@@ -11,10 +11,8 @@ try {
 config.database = "leadflow_restore_test";
 const db = await connect();
 try {
-  await db.query(readFileSync("database/001.sql", "utf8"));
-  await db.query(
-    "create table lf.mock(channel text,task text,attempts int,accepted int,primary key(channel,task));create table lf.faults(channel text,task text,mode text,remaining int,primary key(channel,task));",
-  );
+  for (const name of ["001", "002", "003"])
+    await db.query(readFileSync("database/" + name + ".sql", "utf8"));
   copyFileSync(".local/demo-backup.json", ".local/restore-test.json");
   const expected = JSON.parse(readFileSync(".local/restore-test.json")).events;
   for (const mode of ["restore", "reset", "restore"]) {

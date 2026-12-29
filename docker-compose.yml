@@ -45,7 +45,7 @@ services:
     environment:
       <<: *db
       ADAPTER_URL: http://adapter:8787
-    command: ["sh","-ec","node tools/setup.mjs && node tools/generate.mjs && cp workflows/*.json .local/ && chown 1000:1000 .local/credentials.json"]
+    command: ["sh","-ec","node tools/setup.mjs && node tools/generate.mjs && cp workflows/*.json .local/ && chown 1000:1000 .local .local/credentials.json"]
     volumes: ["exchange:/app/.local"]
     depends_on:
       db: {condition: service_healthy}
@@ -54,12 +54,13 @@ services:
     entrypoint: ["/bin/sh","-ec"]
     command:
       - |
+        trap 'rm -f /exchange/credentials.json' EXIT
         n8n import:credentials --input=/exchange/credentials.json
         for file in /exchange/0*.json; do n8n import:workflow --input="$$file"; done
         for i in 1 2 3 4 5; do n8n publish:workflow --id="LeadFlowDemo000$$i"; done
     volumes:
       - n8n_home:/home/node/.n8n
-      - exchange:/exchange:ro
+      - exchange:/exchange
     depends_on:
       prepare: {condition: service_completed_successfully}
   adapter:

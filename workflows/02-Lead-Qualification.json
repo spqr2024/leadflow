@@ -109,7 +109,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT lf.qualify($1::bigint,$2::jsonb) AS lead",
+        "query": "SELECT lf.qualify($1::bigint,$2::jsonb) AS lead, EXISTS(SELECT FROM lf.settings WHERE name='ai' AND value='on') AS ai",
         "options": {
           "queryReplacement": "={{ [$json.lead,JSON.stringify({budget:$json.budget,urgency:$json.urgency,service:$json.service,context:$json.context})] }}",
           "queryBatching": "independently"
@@ -153,6 +153,76 @@
         "width": 670,
         "height": 390
       }
+    },
+    {
+      "id": "d366f062-4e36-9de9-1849-1f9a8cc3a4d1",
+      "name": "Optional local AI",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1260,
+        280
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.lead?.lead_id && $json.ai ? 0 : 1 }}"
+      }
+    },
+    {
+      "id": "34951243-76a9-5c92-49ec-3b2221298cc0",
+      "name": "Summarize safe fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/summary",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {id:$json.lead.lead_id} }}",
+        "options": {
+          "timeout": 3500,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "521b34c2-1f57-398a-63f5-e5ab1f94bc97",
+      "name": "Keep rule summary",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        440
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7d25bcb3-b936-7cb2-2ec1-6031d4424c3c",
+      "name": "03 / Optional enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1190,
+        40
+      ],
+      "parameters": {
+        "content": "## 03 / Optional enrichment\nScoring is final. An unavailable model leaves the original summary intact.",
+        "color": 6,
+        "width": 590,
+        "height": 600
+      }
     }
   ],
   "connections": {
@@ -183,6 +253,35 @@
         [
           {
             "node": "Assign and queue channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign and queue channels": {
+      "main": [
+        [
+          {
+            "node": "Optional local AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Optional local AI": {
+      "main": [
+        [
+          {
+            "node": "Summarize safe fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep rule summary",
             "type": "main",
             "index": 0
           }

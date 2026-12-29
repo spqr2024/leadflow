@@ -202,7 +202,7 @@ a = edge(
   pg(
     "Assign and queue channels",
     900,
-    "SELECT lf.qualify($1::bigint,$2::jsonb) AS lead",
+    "SELECT lf.qualify($1::bigint,$2::jsonb) AS lead, EXISTS(SELECT FROM lf.settings WHERE name='ai' AND value='on') AS ai",
     `$json.lead,JSON.stringify({budget:$json.budget,urgency:$json.urgency,service:$json.service,context:$json.context})`,
   ),
 );
@@ -214,35 +214,36 @@ group(
   670,
   4,
 );
-save();
-begin(3, "Lead Delivery");
-a = schedule(10);
-a = edge(
-  a,
-  pg(
-    "Claim ready deliveries",
-    250,
-    "SELECT id,lease,channel,payload,task FROM lf.claim(60)",
-  ),
-);
-a = edge(
-  a,
-  node(
-    "Dispatch by channel",
+const adapter = process.env.ADAPTER_URL || "http://127.0.0.1:8787";
+const at = (name, y) => {
+  w.nodes.find((n) => n.name === name).position[1] = y;
+  return name;
+};
+function route(name, x, y, count, expr) {
+  return node(
+    name,
+    "switch",
+    3.2,
+    x,
+    { mode: "expression", numberOutputs: count, output: "={{ " + expr + " }}" },
+    {},
+    y,
+  );
+}
+function http(name, x, y, path, body, timeout) {
+  return node(
+    name,
     "httpRequest",
     4.2,
-    570,
+    x,
     {
       method: "POST",
-      url:
-        '={{ "' +
-        (process.env.ADAPTER_URL || "http://127.0.0.1:8787") +
-        '/" + $json.channel }}',
+      url: adapter + "/" + path,
       sendBody: true,
       specifyBody: "json",
-      jsonBody: "={{ {key:$json.task,payload:$json.payload} }}",
+      jsonBody: "={{ " + body + " }}",
       options: {
-        timeout: 6000,
+        timeout,
         response: {
           response: {
             fullResponse: true,
@@ -253,35 +254,128 @@ a = edge(
       },
     },
     { onError: "continueRegularOutput" },
+    y,
+  );
+}
+const model = edge(
+  a,
+  route(
+    "Optional local AI",
+    1260,
+    280,
+    2,
+    "$json.lead?.lead_id && $json.ai ? 0 : 1",
   ),
 );
-const ref = "$('Claim ready deliveries').item.json";
 edge(
+  model,
+  http(
+    "Summarize safe fields",
+    1540,
+    220,
+    "summary",
+    "{id:$json.lead.lead_id}",
+    3500,
+  ),
+);
+edge(model, node("Keep rule summary", "noOp", 1, 1540, {}, {}, 440), 1);
+group(
+  "03 / Optional enrichment",
+  "Scoring is final. An unavailable model leaves the original summary intact.",
+  1190,
+  590,
+  6,
+  40,
+  600,
+);
+save();
+begin(3, "Lead Delivery");
+a = schedule(4);
+a = edge(
   a,
   pg(
-    "Record channel outcome",
-    890,
-    "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
-    ref +
-      ".id," +
-      ref +
-      ".lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')",
+    "Claim ready deliveries",
+    240,
+    "SELECT id,lease,channel,payload,task FROM lf.claim(6)",
+  ),
+);
+const sw = edge(
+  a,
+  route(
+    "Route by destination",
+    480,
+    280,
+    3,
+    "['crm','sheets','telegram'].indexOf($json.channel)",
   ),
 );
 group(
-  "01 / Independent jobs",
-  "One lease per channel. Skip rows already being delivered.",
+  "01 / Acquire",
+  "Six jobs at most. Each has its own three-minute lease.",
   -80,
-  565,
+  740,
   5,
+  60,
+  460,
 );
-group(
-  "02 / CRM · Sheets · Telegram",
-  "The local adapter handles one channel per request. Store the receipt or schedule recovery. Never replay successful channels.",
-  490,
-  680,
-  6,
-);
+const ref = "$('Claim ready deliveries').item.json";
+for (const [i, c] of ["crm", "sheets", "telegram"].entries()) {
+  const y = 280 + (i - 1) * 460;
+  const provider = ["HubSpot", "Google Sheets", "Telegram"][i];
+  const send = edge(
+    sw,
+    http(provider, 800, y, c, "{key:$json.task,payload:$json.payload}", 18000),
+    i,
+  );
+  const result = edge(
+    send,
+    route(
+      provider + " receipt",
+      1060,
+      y,
+      2,
+      "$json.statusCode >= 200 && $json.statusCode < 300 && $json.body?.id ? 0 : 1",
+    ),
+  );
+  const sql =
+    "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result";
+  const args =
+    ref +
+    ".id," +
+    ref +
+    ".lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')";
+  for (const k of [0, 1])
+    edge(
+      result,
+      at(
+        pg(provider + (k ? " · reconcile" : " · delivered"), 1340, sql, args),
+        y - 90 + k * 190,
+      ),
+      k,
+    );
+  group(
+    "0" + (i + 2) + " / " + provider,
+    [
+      "Match contact → upsert deal → associate",
+      "Find the lead key before writing a row",
+      "Uncertain sends require operator verification",
+    ][i],
+    720,
+    570,
+    [6, 4, 5][i],
+    y - 165,
+    435,
+  );
+  group(
+    ["CRM", "Sheet", "Message"][i] + " outcomes",
+    "",
+    1280,
+    380,
+    7,
+    y - 165,
+    435,
+  );
+}
 save();
 begin(4, "Follow-up and Reporting");
 a = schedule(0);

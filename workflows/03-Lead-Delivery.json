@@ -24,7 +24,7 @@
           "interval": [
             {
               "field": "seconds",
-              "secondsInterval": 10
+              "secondsInterval": 4
             }
           ]
         }
@@ -36,12 +36,12 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        250,
+        240,
         280
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id,lease,channel,payload,task FROM lf.claim(60)",
+        "query": "SELECT id,lease,channel,payload,task FROM lf.claim(6)",
         "options": {}
       },
       "credentials": {
@@ -52,22 +52,53 @@
       }
     },
     {
-      "id": "646c1588-6acb-5721-8440-4be55eb49805",
-      "name": "Dispatch by channel",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "60226dc6-6f67-2db1-9834-388816c9acea",
+      "name": "Route by destination",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
-        570,
+        480,
         280
       ],
       "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ ['crm','sheets','telegram'].indexOf($json.channel) }}"
+      }
+    },
+    {
+      "id": "cec6ea66-7392-6a35-7876-438e1545bbbe",
+      "name": "01 / Acquire",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        60
+      ],
+      "parameters": {
+        "content": "## 01 / Acquire\nSix jobs at most. Each has its own three-minute lease.",
+        "color": 5,
+        "width": 740,
+        "height": 460
+      }
+    },
+    {
+      "id": "0d775020-fae8-838e-9383-9f5082eb2b25",
+      "name": "HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -180
+      ],
+      "parameters": {
         "method": "POST",
-        "url": "={{ \"http://127.0.0.1:8787/\" + $json.channel }}",
+        "url": "http://127.0.0.1:8787/crm",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ {key:$json.task,payload:$json.payload} }}",
         "options": {
-          "timeout": 6000,
+          "timeout": 18000,
           "response": {
             "response": {
               "fullResponse": true,
@@ -80,13 +111,28 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "ab8f8834-e7bd-add0-53a3-068d17429276",
-      "name": "Record channel outcome",
+      "id": "43013282-ab41-dfe4-9c2e-b43d2f117f28",
+      "name": "HubSpot receipt",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1060,
+        -180
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && $json.body?.id ? 0 : 1 }}"
+      }
+    },
+    {
+      "id": "ee3e8876-01b9-c0c8-5071-09c19b941cf2",
+      "name": "HubSpot · delivered",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        890,
-        280
+        1340,
+        -270
       ],
       "parameters": {
         "operation": "executeQuery",
@@ -104,35 +150,305 @@
       }
     },
     {
-      "id": "22c228ae-bcd1-0be7-0c7d-a3303b060bf3",
-      "name": "01 / Independent jobs",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "id": "a88085da-76d5-ac16-2276-aad513ca91a0",
+      "name": "HubSpot · reconcile",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
       "position": [
-        -80,
-        80
+        1340,
+        -80
       ],
       "parameters": {
-        "content": "## 01 / Independent jobs\nOne lease per channel. Skip rows already being delivered.",
-        "color": 5,
-        "width": 565,
-        "height": 390
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
       }
     },
     {
-      "id": "cdd2f8be-a56f-99fa-41c6-2b9ca007960c",
-      "name": "02 / CRM · Sheets · Telegram",
+      "id": "0960b9b4-ef04-0ae4-6964-b13d515677ee",
+      "name": "02 / HubSpot",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        490,
-        80
+        720,
+        -345
       ],
       "parameters": {
-        "content": "## 02 / CRM · Sheets · Telegram\nThe local adapter handles one channel per request. Store the receipt or schedule recovery. Never replay successful channels.",
+        "content": "## 02 / HubSpot\nMatch contact → upsert deal → associate",
         "color": 6,
-        "width": 680,
-        "height": 390
+        "width": 570,
+        "height": 435
+      }
+    },
+    {
+      "id": "9f938d3c-9716-3370-561f-009da222a2c3",
+      "name": "CRM outcomes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -345
+      ],
+      "parameters": {
+        "content": "## CRM outcomes\n",
+        "color": 7,
+        "width": 380,
+        "height": 435
+      }
+    },
+    {
+      "id": "43be8ebe-dac3-527c-3590-70a4ecd5b5e6",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        280
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/sheets",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {key:$json.task,payload:$json.payload} }}",
+        "options": {
+          "timeout": 18000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1aa89b2e-69ce-af03-cfb2-9f211542540b",
+      "name": "Google Sheets receipt",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1060,
+        280
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && $json.body?.id ? 0 : 1 }}"
+      }
+    },
+    {
+      "id": "170b5ad4-4012-dae8-e71f-0280f7287516",
+      "name": "Google Sheets · delivered",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1340,
+        190
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "8f4b3393-14e2-8f6f-565e-4d5ac4f23606",
+      "name": "Google Sheets · reconcile",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1340,
+        380
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "77b5276e-3831-b1c1-75a6-f58f83a0d5ef",
+      "name": "03 / Google Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        115
+      ],
+      "parameters": {
+        "content": "## 03 / Google Sheets\nFind the lead key before writing a row",
+        "color": 4,
+        "width": 570,
+        "height": 435
+      }
+    },
+    {
+      "id": "9105419d-ec27-3d7f-4a68-68bb934675c4",
+      "name": "Sheet outcomes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        115
+      ],
+      "parameters": {
+        "content": "## Sheet outcomes\n",
+        "color": 7,
+        "width": 380,
+        "height": 435
+      }
+    },
+    {
+      "id": "50683de4-b425-4328-d431-d638ff5dd0f1",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        740
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/telegram",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {key:$json.task,payload:$json.payload} }}",
+        "options": {
+          "timeout": 18000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6343755f-b27b-c0b7-6e57-a181e25968ec",
+      "name": "Telegram receipt",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1060,
+        740
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && $json.body?.id ? 0 : 1 }}"
+      }
+    },
+    {
+      "id": "1c78a9d0-9625-5887-1167-670d94213715",
+      "name": "Telegram · delivered",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1340,
+        650
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "06a09700-a675-6aca-1c3b-d359bd3b6e9e",
+      "name": "Telegram · reconcile",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1340,
+        840
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lf.finish($1::bigint,$2::uuid,$3::int,$4::text,$5::int,$6::text) AS result",
+        "options": {
+          "queryReplacement": "={{ [$('Claim ready deliveries').item.json.id,$('Claim ready deliveries').item.json.lease,Number($json.statusCode||0),String($json.body?.id||''),Number($json.headers?.['retry-after']||0),String($json.body?.contact||'')] }}",
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LeadFlowPostgres",
+          "name": "LeadFlow database"
+        }
+      }
+    },
+    {
+      "id": "5f38bdba-7e4e-d3f4-81c2-dee1c3f5f159",
+      "name": "04 / Telegram",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        575
+      ],
+      "parameters": {
+        "content": "## 04 / Telegram\nUncertain sends require operator verification",
+        "color": 5,
+        "width": 570,
+        "height": 435
+      }
+    },
+    {
+      "id": "89490501-1bb6-4511-e6f3-e70f3bf4abbb",
+      "name": "Message outcomes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        575
+      ],
+      "parameters": {
+        "content": "## Message outcomes\n",
+        "color": 7,
+        "width": 380,
+        "height": 435
       }
     }
   ],
@@ -152,18 +468,119 @@
       "main": [
         [
           {
-            "node": "Dispatch by channel",
+            "node": "Route by destination",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Dispatch by channel": {
+    "Route by destination": {
       "main": [
         [
           {
-            "node": "Record channel outcome",
+            "node": "HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot": {
+      "main": [
+        [
+          {
+            "node": "HubSpot receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot receipt": {
+      "main": [
+        [
+          {
+            "node": "HubSpot · delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot · reconcile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets receipt": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets · delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets · reconcile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "Telegram receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram receipt": {
+      "main": [
+        [
+          {
+            "node": "Telegram · delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram · reconcile",
             "type": "main",
             "index": 0
           }

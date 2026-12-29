@@ -17,4 +17,6 @@ Score on the lower fee. Budget contributes 40 at $3,000 or 20 at $1,000. Add 30 
 
 Timers use timestamptz. Due times run from receipt, after 1, 4 or 24 hours. The 15-minute check queues one reminder per lead. After 18:00 Europe/Kyiv it inserts a single report for that local day with source, priority, overdue, duplicates and delivery transitions. A full day offline needs manual reconciliation.
 
-Ollama is optional. Run `node tools/ai.mjs --pending` with OLLAMA_MODEL set to a locally installed model. This utility passes only structured service, locale, timeline and budget to loopback. Free text cannot control tools. Only the summary can change. A timeout leaves the deterministic summary intact.
+The third migration limits each claim to six jobs for a three-minute lease. Each HTTP delivery has 18 seconds, including a 14.5-second adapter budget and a 4.5-second per-call timeout. The workflow uses separate HTTP channels so all three share receipt and retry semantics.
+
+Ollama is optional. Set OLLAMA_MODEL before native setup and adapter startup to enable the qualification branch. For existing installations also set the ai entry in lf.settings to on. Run `node tools/ai.mjs --pending` with OLLAMA_MODEL set to a locally installed model. This utility passes only structured service, locale, timeline and budget to loopback. Free text cannot control tools. Only the summary can change. A timeout leaves the deterministic summary intact.

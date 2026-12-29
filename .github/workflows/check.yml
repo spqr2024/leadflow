@@ -3,19 +3,11 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  check:
+  mock:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17.12-alpine
-        env:
-          POSTGRES_USER: leadflow
-          POSTGRES_DB: leadflow
-          POSTGRES_PASSWORD: local_ci_only
-        ports: ['55439:5432']
-        options: --health-cmd "pg_isready -U leadflow" --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 35
     env:
-      POSTGRES_PASSWORD: local_ci_only
+      BROWSER_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
@@ -23,7 +15,16 @@ jobs:
           node-version: 24.24.0
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: node tools/secrets.mjs
-      - run: node tools/setup.mjs
-      - run: node tests/export.mjs && node tests/live.mjs && node tests/ai.mjs && node tests/policies.mjs
-      - run: docker compose config -q
+      - run: node tools/secrets.mjs && node tests/export.mjs
+      - run: docker compose config -q && docker compose up --build -d
+      - run: |
+          curl --fail --silent --retry 80 --retry-connrefused --retry-all-errors --retry-delay 3 http://127.0.0.1:5678/healthz/readiness
+          sleep 8
+          node tests/role.mjs
+          pnpm test
+          pnpm run test:load
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm run test:ui && node tests/deck.mjs
+      - run: node tools/bundle.mjs && node tests/dashboard.mjs --offline --bundle
+      - if: always()
+        run: docker compose down -v

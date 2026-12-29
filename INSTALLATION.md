@@ -12,7 +12,7 @@ pnpm --dir runtime install --frozen-lockfile
 pnpm run database
 ```
 
-2. Leave the database running. After “Local PostgreSQL ready”, open a second terminal here. For a **new, dedicated instance only**, initialise and activate the five workflows with the commands below. Bootstrap imports fixed IDs. Export any edits before repeating it. It must run while the n8n service is stopped.
+2. Leave the database running. After “Local PostgreSQL ready”, open a second terminal here. For a **new, dedicated instance only**, initialise and activate the five workflows with the commands below. Bootstrap protects existing workflow IDs. To upgrade, back up the cluster and encryption key, stop n8n, then run `node tools/bootstrap.mjs --upgrade`. It exports current workflows into .local before replacing these five definitions. Keep the original encryption key. It must run while the n8n service is stopped.
 
 ```powershell
 pnpm run bootstrap
@@ -25,6 +25,6 @@ pnpm run adapter
 
 ## Docker Desktop alternative
 
-Requires a functioning Linux container backend and Compose v2. With no native demo running, run `pnpm install --frozen-lockfile`, then `node tools/secrets.mjs` once in a fresh checkout. Run `docker compose config -q` and `docker compose up --build -d`. The prepare and import jobs are expected to exit successfully before n8n starts. Inspect `docker compose logs import n8n`. Run `pnpm test` from the host after startup. Use `docker compose stop` and `docker compose start db adapter n8n` to preserve edits. Rebuilding may reimport workflow definitions.
+Requires a functioning Linux container backend and Compose v2. With no native demo running, run `pnpm install --frozen-lockfile`, then `node tools/secrets.mjs` once in a fresh checkout. Run `docker compose config -q` and `docker compose up --build -d`. The prepare and import jobs are expected to exit successfully before n8n starts. Inspect `docker compose logs import n8n`. Run `pnpm test` from the host after startup. Use `docker compose stop` and `docker compose start db adapter n8n` to preserve edits. Preparation refuses existing workflow IDs. Use an independent fresh Compose project for an upgrade rehearsal.
 
 Docker was unavailable during validation. See [deployment](DEPLOYMENT.md) for restrictions.

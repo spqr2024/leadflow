@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { connect, env } from "./env.mjs";
+import { summarize } from "./ai.mjs";
 import { deliverLive } from "./live.mjs";
 const db = await connect();
 await db.query(`CREATE TABLE IF NOT EXISTS lf.mock(channel text,task text,attempts int default 0,accepted int default 0,primary key(channel,task));
@@ -24,7 +25,7 @@ const server = createServer(async (req, res) => {
     const channel = req.url.slice(1);
     if (
       req.method !== "POST" ||
-      !["crm", "sheets", "telegram"].includes(channel) ||
+      !["crm", "sheets", "telegram", "summary"].includes(channel) ||
       !req.headers["content-type"]?.startsWith("application/json")
     )
       return reply(404, {});
@@ -32,6 +33,25 @@ const server = createServer(async (req, res) => {
     for await (const chunk of req) {
       raw += chunk;
       if (raw.length > 16384) return reply(413, {});
+    }
+    if (channel === "summary") {
+      const { id } = JSON.parse(raw);
+      const job = (
+        await db.query(
+          "select payload->>'service' service,payload->>'timeline' timeline,payload->>'locale' locale,payload->>'estimate_min_usd' budget from lf.events where id=$1",
+          [id],
+        )
+      ).rows[0];
+      if (!job) return reply(404, {});
+      const text = await summarize(job);
+      if (
+        text !== [job.service, job.timeline, "\u0024" + job.budget].join(" · ")
+      )
+        await db.query("update lf.leads set summary=$2 where id=$1", [
+          id,
+          "AI · " + text,
+        ]);
+      return reply(200, { id });
     }
     const { key, payload: p } = JSON.parse(raw);
     if (!key || !p || typeof key !== "string") return reply(422, {});
@@ -42,7 +62,14 @@ const server = createServer(async (req, res) => {
         req.headers["x-adapter-secret"] !== env.ADAPTER_SECRET
       )
         return reply(403, {});
-      const r = await deliverLive(channel, key, p);
+      const stop = new AbortController();
+      res.once("close", () => stop.abort());
+      const r = await deliverLive(
+        channel,
+        key,
+        p,
+        AbortSignal.any([stop.signal, AbortSignal.timeout(14500)]),
+      );
       if (r.wait) res.setHeader("retry-after", r.wait);
       return reply(r.code, r.body);
     }

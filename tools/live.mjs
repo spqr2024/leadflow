@@ -1,5 +1,5 @@
 const env = process.env;
-async function request(url, body, token, method = "POST") {
+async function call(signal, url, body, token, method = "POST") {
   const res = await fetch(url, {
     method,
     headers: {
@@ -7,7 +7,7 @@ async function request(url, body, token, method = "POST") {
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(4500),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
     redirect: "error",
   });
   const raw = await res.json().catch(() => ({}));
@@ -22,8 +22,14 @@ async function request(url, body, token, method = "POST") {
   }
   return raw;
 }
-export async function deliverLive(channel, key, p) {
+export async function deliverLive(
+  channel,
+  key,
+  p,
+  signal = AbortSignal.timeout(14500),
+) {
   try {
+    const request = call.bind(null, signal);
     let id, contact;
     if (channel === "crm") {
       if (!env.HUBSPOT_TOKEN || !env.HUBSPOT_STAGE || !env.HUBSPOT_PIPELINE)
@@ -58,34 +64,56 @@ export async function deliverLive(channel, key, p) {
       );
     } else if (channel === "sheets") {
       if (!env.GOOGLE_TOKEN || !env.SHEET_ID) return { code: 401, body: {} };
-      const row = Number(p.lead_id) + 1;
-      const range = "Leads!A" + row + ":F" + row;
-      const r = await request(
+      const base =
         "https://sheets.googleapis.com/v4/spreadsheets/" +
-          encodeURIComponent(env.SHEET_ID) +
-          "/values/" +
-          encodeURIComponent(range) +
-          "?valueInputOption=RAW",
-        {
-          values: [
-            [p.lead_id, p.service, p.budget, p.priority, p.score, p.manager],
-          ],
-        },
+        encodeURIComponent(env.SHEET_ID) +
+        "/values/";
+      const lookup = await request(
+        base + "Leads!A:A",
+        undefined,
         env.GOOGLE_TOKEN,
-        "PUT",
+        "GET",
       );
-      id = r.updatedRange;
+      const hits = (lookup.values || []).flatMap((row, i) =>
+        String(row[0]) === String(p.lead_id) ? [i + 1] : [],
+      );
+      if (hits.length > 1 || hits[0] === 1) return { code: 409, body: {} };
+      const row = hits[0];
+      const values = [
+        [p.lead_id, p.service, p.budget, p.priority, p.score, p.manager],
+      ];
+      const target = row ? "Leads!A" + row + ":F" + row : "Leads!A:F:append";
+      const r = await request(
+        base +
+          target +
+          "?valueInputOption=RAW" +
+          (row ? "" : "&insertDataOption=INSERT_ROWS"),
+        { values },
+        env.GOOGLE_TOKEN,
+        row ? "PUT" : "POST",
+      );
+      id = r.updatedRange || r.updates?.updatedRange;
     } else {
       if (!env.TELEGRAM_TOKEN || !env.MANAGER_CHAT_ID?.startsWith("-"))
         return { code: 401, body: {} };
       const text = p.day
-        ? JSON.stringify(p)
+        ? [
+            "LeadFlow · " + p.day,
+            "New briefs: " + p.incoming + " · Duplicates: " + p.duplicates,
+            "A " + p.A + " / B " + p.B + " / C " + p.C,
+            "Overdue: " + p.overdue,
+            "Channels: " +
+              Object.entries(p.delivery || {})
+                .map(([k, v]) => k + " " + v)
+                .join(", "),
+          ].join("\n")
         : [
-            p.type || "Brief",
+            p.type === "reminder" ? "Response overdue" : "New brief",
+            p.manager,
             p.lead_id,
             p.service,
             p.priority,
-            p.budget,
+            p.budget ? "$" + p.budget : undefined,
             p.link,
           ]
             .filter((x) => x !== undefined)

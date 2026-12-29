@@ -6,6 +6,10 @@ A design practice needs to distinguish a repeated form submission from a second 
 
 In a local test, twenty new briefs and five replays produced twenty primary receipts per simulated destination. A separate CRM test failed twice before succeeding while Sheets and Telegram ran once each. The linked recording uses synthetic data. These are engineering checks, not client results.
 
+## Explore version 1.1
+
+Open the [interactive dashboard](../dashboard/index.html) from the extracted package or watch the [captioned walkthrough](leadflow.mp4). Try a CRM outage and inspect delivery attempts. In a [separate local run](load.json), the mock stack processed 100 briefs and 300 delivery confirmations. The 18-second [preview](preview.gif) shows the accelerated browser simulation.
+
 ## Upwork
 
 I build n8n workflows that route website enquiries to a CRM, shared spreadsheet and internal manager chat. This sample includes transparent scoring, duplicate prevention and recovery for interrupted deliveries.

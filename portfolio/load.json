@@ -1,0 +1,9 @@
+{
+  "leads": 100,
+  "concurrency": 5,
+  "intakeMs": 6826,
+  "totalMs": 206908,
+  "deliveries": 300,
+  "max_attempts": 1,
+  "channels": 3
+}

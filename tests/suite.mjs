@@ -140,11 +140,12 @@ try {
   for (let i = 1; i <= 2; i++) {
     await until(async () => {
       const j = await job(err, "crm");
-      return j?.state === "retry" && j.attempts === i;
+      return j?.attempts > i || (j?.state === "retry" && j.attempts === i);
     });
     await rows(
-      "update lf.deliveries set due=now() where task=$1 and channel='crm'",
+      "update lf.deliveries set due=now() where task=$1 and channel='crm' and state='retry' and attempts=$2",
       "lead/" + err,
+      i,
     );
   }
   await until(() => done([err]));

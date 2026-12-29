@@ -1,0 +1,34 @@
+{
+  "validation": "401, 422, 413, mismatched ID",
+  "score": {
+    "priority": "A",
+    "score": 90,
+    "duplicates": 5,
+    "contact": "2",
+    "reasons": {
+      "budget": 40,
+      "context": 0,
+      "service": 20,
+      "urgency": 30
+    }
+  },
+  "batch": [
+    {
+      "channel": "telegram",
+      "n": "20"
+    },
+    {
+      "channel": "crm",
+      "n": "20"
+    },
+    {
+      "channel": "sheets",
+      "n": "20"
+    }
+  ],
+  "contact": "one contact and two deals",
+  "boundaries": "20, 1000, consultation C, Ukrainian, duplicate and conflict",
+  "lostReceipt": "manual, one Telegram attempt",
+  "crmRecovery": "503 twice; 3/1/1 attempts, accelerated clock",
+  "followup": "one reminder, contacted excluded, one Kyiv report"
+}

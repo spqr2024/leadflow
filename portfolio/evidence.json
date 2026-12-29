@@ -2,7 +2,7 @@
   "proof": {
     "sqlite": "sent",
     "attempts": 2,
-    "id": "40",
+    "id": "143",
     "score": 90,
     "priority": "A",
     "channels": 3
@@ -23,11 +23,11 @@
     },
     "batch": [
       {
-        "channel": "crm",
+        "channel": "telegram",
         "n": "20"
       },
       {
-        "channel": "telegram",
+        "channel": "crm",
         "n": "20"
       },
       {
@@ -42,7 +42,7 @@
     "followup": "one reminder, contacted excluded, one Kyiv report"
   },
   "lead": {
-    "id": "40",
+    "id": "143",
     "score": 90,
     "priority": "A",
     "manager": "Interior manager",

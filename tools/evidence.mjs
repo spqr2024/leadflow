@@ -19,6 +19,15 @@ try {
   );
   const data = { proof, batch, lead, output, retries };
   writeFileSync("portfolio/evidence.json", JSON.stringify(data, null, 2));
+  const path = "portfolio/index.html";
+  const html = readFileSync(path, "utf8").replace(
+    /const data = \{[\s\S]*?root = document.getElementById\("slide"\);/,
+    () =>
+      "const data = " +
+      JSON.stringify(data, null, 2).replaceAll("<", "\\u003c") +
+      ',\n      root = document.getElementById("slide");',
+  );
+  writeFileSync(path, html);
   console.log({ lead, output, retries });
 } finally {
   await db.end();
