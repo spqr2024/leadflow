@@ -17,6 +17,6 @@ The native stack processed a 100-lead batch and completed all 300 simulated deli
 
 ## Remaining validation
 
-Docker Desktop and a Linux container backend were unavailable. The Compose and Actions configurations parsed as YAML. Neither Compose startup nor hosted CI has been verified. Browser checks used emulated widths on Windows. Live provider accounts and a running Ollama model were outside the test environment. Review [deployment boundaries](DEPLOYMENT.md) before any real deployment.
+Docker Desktop and a Linux container backend were unavailable. The Compose and Actions configurations parsed as YAML. See the CI history below for subsequent hosted checks. Browser checks used emulated widths on Windows. Live provider accounts and a running Ollama model were outside the test environment. Review [deployment boundaries](DEPLOYMENT.md) before any real deployment.
 
-The portfolio package is local. No repository or website has been published by this release.
+[Public sandbox](https://spqr2024.github.io/leadflow/) · [Release files](https://github.com/spqr2024/leadflow/releases) · [CI history](https://github.com/spqr2024/leadflow/actions)

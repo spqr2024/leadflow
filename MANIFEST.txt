@@ -1,5 +1,6 @@
 .dockerignore
 .env.example
+.gitattributes
 .github/ISSUE_TEMPLATE/bug.md
 .github/ISSUE_TEMPLATE/idea.md
 .github/workflows/check.yml
@@ -19,9 +20,11 @@ README.md
 SECURITY.md
 TESTING.md
 THIRD_PARTY.md
+dashboard/.nojekyll
 dashboard/index.html
 dashboard/manrope-LICENSE.txt
 dashboard/manrope.woff2
+dashboard/mark.svg
 dashboard/ui.css
 dashboard/ui.js
 database/001.sql
@@ -33,7 +36,6 @@ docs/CREDENTIALS_SETUP.md
 docs/ERROR_RECOVERY.md
 docs/FORMA_INTEGRATION.md
 docs/OPERATOR.md
-docs/OPERATOR_GUIDE_RU.md
 docs/RELEASE.md
 docs/WEBHOOK_CONTRACT.md
 examples/Leads.csv

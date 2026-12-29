@@ -16,8 +16,9 @@ const files = {
   "/ui.js": "ui.js",
   "/ui.css": "ui.css",
   "/manrope.woff2": "manrope.woff2",
+  "/mark.svg": "mark.svg",
 };
-const types = ["text/html", "text/javascript", "text/css", "font/woff2"];
+const types = ["text/html", "text/javascript", "text/css", "font/woff2", "image/svg+xml"];
 export async function dashboard(token) {
   if (
     ["CRM", "TELEGRAM", "SHEETS"].some((k) => env["LIVE_" + k] === "yes") ||

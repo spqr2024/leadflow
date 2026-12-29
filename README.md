@@ -4,25 +4,29 @@
 
 ![Version 1.1](https://img.shields.io/badge/version-1.1.0-184439) ![n8n](https://img.shields.io/badge/n8n-2.50.20-e35a44) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-345e80) ![Synthetic data](https://img.shields.io/badge/data-synthetic-516733)
 
-**Lead routing and CRM automation with n8n**
+**From a design enquiry to a qualified lead, even during a CRM outage.**
 
-[74-second walkthrough](portfolio/leadflow.mp4) · [Operator guide](docs/OPERATOR.md) · [Presentation](portfolio/index.html) · [Case study](portfolio/CASE.md) · [Evidence](portfolio/evidence.json) · [Acceptance report](FINAL_INTEGRATION_AUDIT.md) · [Install](INSTALLATION.md)
+[**Open interactive demo ↗**](https://spqr2024.github.io/leadflow/) · [Watch the 74-second tour](https://github.com/spqr2024/leadflow/releases/download/v1.1.0/LeadFlow-1.1.mp4) · [Download offline demo](https://github.com/spqr2024/leadflow/releases/download/v1.1.0/LeadFlow-Demo.html)
 
-![LeadFlow interactive dashboard](portfolio/preview.gif)
+[![LeadFlow dashboard handling a CRM outage](portfolio/preview.gif)](https://spqr2024.github.io/leadflow/)
 
 </div>
 
-An architecture practice needs an answer to three questions. What did the visitor request? Who should respond? What happens if a service goes offline?
+A design studio receives a priced brief. LeadFlow scores it, assigns a manager and tracks delivery to CRM, Sheets and Telegram independently. If one destination goes offline, the other two keep their receipts.
 
-LeadFlow accepts a priced brief, explains the priority and keeps a separate delivery record for each destination. The five workflows are editable in n8n. PostgreSQL coordinates concurrent workers. No paid account or AI model is required.
+## Try it in 30 seconds
 
-## Try the dashboard
+1. [Open the dashboard](https://spqr2024.github.io/leadflow/) and choose **Simulate outage**. Submit a fictional enquiry.
+2. Watch CRM recover after two failed attempts. Open the lead to inspect its score and channel history.
+3. Visit **Manual review** to reconcile an uncertain delivery. Reload to reset the simulation.
 
-Download the source, extract it and open **LeadFlow-Demo.html** or [dashboard/index.html](dashboard/index.html) in your browser. Click **Simulate outage**, submit a fictional enquiry and inspect the CRM attempts. Filter the pipeline, review a missing receipt and compare priorities. Reload to reset. No signup or API token is needed.
+The public demo runs in your browser with fictional data and accelerated retries. No signup or API keys are needed. The [local installation](INSTALLATION.md) runs five real n8n workflows against PostgreSQL with mock providers by default.
 
-For persistent mock operations, run `pnpm run dashboard` after [local setup](INSTALLATION.md). The private browser link connects to n8n and PostgreSQL. A public static copy uses synthetic data only.
+| 100 synthetic briefs | 300 mock deliveries | 1 attempt per delivery |
+|:---:|:---:|:---:|
+| 5 concurrent submissions | 3 independent channels | [View test evidence](portfolio/load.json) |
 
-[Desktop view](portfolio/dashboard-1440.jpg) · [Mobile view](portfolio/dashboard-390.jpg) · [Original Forma handoff](portfolio/demo.webm) · [Portfolio packaging](docs/RELEASE.md)
+[Case study](portfolio/CASE.md) · [Operator guide](docs/OPERATOR.md) · [Mobile view](portfolio/dashboard-390.jpg) · [Acceptance report](FINAL_INTEGRATION_AUDIT.md) · [Latest release](https://github.com/spqr2024/leadflow/releases/latest)
 
 ## A brief worth $3,000
 
@@ -40,7 +44,7 @@ A visitor selects 80 m², an extended interior package and a start within 30 day
 
 ## Run a private demo
 
-Use [Windows setup](INSTALLATION.md) for the tested native path. A Docker Compose configuration is included but has not been run. The [sample inputs](examples/events.json) work without Forma. To see a real intake, connect the [local Forma server](docs/FORMA_INTEGRATION.md). The [public site](https://spqr2024.github.io/forma-studio/en/estimate/) demonstrates routing entirely in the browser.
+Use [Windows setup](INSTALLATION.md) for the tested native path. See [GitHub Actions](https://github.com/spqr2024/leadflow/actions/workflows/check.yml) for Compose test results. The [sample inputs](examples/events.json) work without Forma. To see a real intake, connect the [local Forma server](docs/FORMA_INTEGRATION.md). The [public site](https://spqr2024.github.io/forma-studio/en/estimate/) demonstrates routing entirely in the browser.
 
 ```text
 Forma / test generator → n8n webhook → PostgreSQL → Qualification

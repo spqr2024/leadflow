@@ -5,7 +5,7 @@ const css = get("ui.css").replace(
   "data:font/woff2;base64," +
     readFileSync("dashboard/manrope.woff2").toString("base64"),
 );
-const page = get("index.html")
+const page = get("index.html").replace("mark.svg","data:image/svg+xml;base64,"+readFileSync("dashboard/mark.svg").toString("base64"))
   .replace(/<link[^>]+ui\.css[^>]*>/, () => "<style>" + css + "</style>")
   .replace(
     /<script src="ui\.js"><\/script>/,
